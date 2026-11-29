@@ -1,0 +1,2 @@
+# Nothing to install: the room server only uses Python's standard library.
+# (This file is here because hosting sites like Render look for it.)
