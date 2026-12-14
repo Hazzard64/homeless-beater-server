@@ -5,9 +5,13 @@ HOMELESS BEATER online room server.
 Put this on the internet once (see "PUT THE SERVER ONLINE.txt") and players
 anywhere in the world can play together with just a 9-digit room code.
 
-One player hosts a room and gets a code. A friend types the code to join. The
-server passes the two games' messages between them (a relay), so no player has
+One player hosts a room and gets a code. Friends type the code to join. The
+server passes the games' messages between them (a relay), so no player has
 to set anything up on their router.
+
+Rooms remember which version of the game opened them, and only the same
+version can join: version 1 games play 2 to a room, version 2 games (Red Guy,
+Chris and Featarian) play up to 3.
 
 It speaks exactly the same language as the room server built into the game
 (Scripts/room_host.gd), which is still used for "Wi-Fi Only" rooms.
@@ -31,8 +35,10 @@ import struct
 import time
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"  # fixed value from the WebSocket standard
-PROTOCOL_VERSION = 1
-MAX_PLAYERS_PER_ROOM = 2
+PROTOCOL_VERSION = 2
+# Game versions this server still takes, and how many players each fits in a
+# room. (Keeping 1 means copies of the old game still work with each other.)
+PLAYERS_PER_ROOM = {1: 2, 2: 3}
 
 # Limits that stop one person from hogging or flooding a public server.
 MAX_ROOMS = 500
@@ -157,8 +163,10 @@ class Client:
 
 
 class Room:
-    def __init__(self, code):
+    def __init__(self, code, version):
         self.code = code
+        self.version = version
+        self.max_players = PLAYERS_PER_ROOM[version]
         self.members = {}  # peer id -> Client
 
 
@@ -293,8 +301,9 @@ async def handle_text(client, payload):
         return
 
     kind = message.get("type")
+    version = message.get("version")
 
-    if kind in ("host", "join") and message.get("version") != PROTOCOL_VERSION:
+    if kind in ("host", "join") and (type(version) is not int or version not in PLAYERS_PER_ROOM):
         await client.send_error("Your game is a different version from the online server. Download the newest version of the game.")
         return
 
@@ -304,7 +313,7 @@ async def handle_text(client, payload):
         if len(rooms) >= MAX_ROOMS:
             await client.send_error("The online server is full right now. Try again in a little while.")
             return
-        room = Room(new_room_code())
+        room = Room(new_room_code(), version)
         rooms[room.code] = room
         client.room = room
         client.id = 1
@@ -324,7 +333,10 @@ async def handle_text(client, payload):
             note_wrong_code(client.address)
             await client.send_error("There's no room with that code. Check it and try again.")
             return
-        if len(room.members) >= MAX_PLAYERS_PER_ROOM:
+        if version != room.version:
+            await client.send_error("You and your friend have different versions of the game. Use the same version.")
+            return
+        if len(room.members) >= room.max_players:
             await client.send_error("That room is already full.")
             return
         peer_id = new_peer_id(room)
