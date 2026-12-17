@@ -11,7 +11,8 @@ to set anything up on their router.
 
 Rooms remember which version of the game opened them, and only the same
 version can join: version 1 games play 2 to a room, version 2 games (Red Guy,
-Chris and Featarian) play up to 3.
+Chris and Featarian) play up to 3, and version 3 games (Ms Grease-Monkey too)
+play up to 4.
 
 It speaks exactly the same language as the room server built into the game
 (Scripts/room_host.gd), which is still used for "Wi-Fi Only" rooms.
@@ -35,10 +36,10 @@ import struct
 import time
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"  # fixed value from the WebSocket standard
-PROTOCOL_VERSION = 2
+PROTOCOL_VERSION = 3
 # Game versions this server still takes, and how many players each fits in a
-# room. (Keeping 1 means copies of the old game still work with each other.)
-PLAYERS_PER_ROOM = {1: 2, 2: 3}
+# room. (Keeping 1 and 2 means copies of the old game still work with each other.)
+PLAYERS_PER_ROOM = {1: 2, 2: 3, 3: 4}
 
 # Limits that stop one person from hogging or flooding a public server.
 MAX_ROOMS = 500
